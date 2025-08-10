@@ -1,0 +1,8 @@
+Commodity,Market,State,Date,Min_Price,Max_Price,Modal_Price
+Wheat,Azadpur,Delhi,2025-08-01,1800,2000,1900
+Rice,Kolkata,West Bengal,2025-08-01,2200,2500,2350
+Potato,Agra,Uttar Pradesh,2025-08-01,800,1000,900
+Onion,Nashik,Maharashtra,2025-08-01,1200,1500,1350
+Tomato,Bengaluru,Karnataka,2025-08-01,1500,1800,1650
+Cucumber,Hyderabad,Telangana,2025-08-01,700,800,750
+Tomato,Hyderabad,Telangana,2025-08-01,1500,1800,1650

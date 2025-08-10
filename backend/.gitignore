@@ -1,0 +1,75 @@
+# Python byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.venv*/
+
+# Environment variables / secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Packaging
+build/
+dist/
+.eggs/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+.installed.cfg
+MANIFEST
+
+# Testing
+.pytest_cache/
+.coverage
+coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Type checking / lint caches
+.mypy_cache/
+.pytype/
+.ruff_cache/
+.pyright/
+.dmypy.json
+dmypy.json
+
+# Logs
+logs/
+*.log
+
+# IDE / Editor configs
+.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Cache / local tooling
+.cache/
+__pypackages__/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Local data outputs (keep sample CSVs in backend/data tracked)
+data/**/*.tmp
+data/**/*.cache
+data/**/outputs/
+datasets/
+.cache_data/

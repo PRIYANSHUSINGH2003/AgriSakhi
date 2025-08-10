@@ -1,0 +1,7 @@
+flask
+transformers
+torch
+pandas
+fastapi
+uvicorn
+python-multipart
