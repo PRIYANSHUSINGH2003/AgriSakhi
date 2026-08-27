@@ -1,0 +1,9 @@
+{
+  "name":"AgriSakhi — Farm Decision Companion",
+  "short_name":"AgriSakhi",
+  "start_url":"/",
+  "display":"standalone",
+  "background_color":"#f4f7f3",
+  "theme_color":"#0f7a55",
+  "description":"Offline-first multilingual agricultural decision-support app"
+}

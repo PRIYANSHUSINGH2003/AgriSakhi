@@ -1,8 +1,42 @@
 Commodity,Market,State,Date,Min_Price,Max_Price,Modal_Price
 Wheat,Azadpur,Delhi,2025-08-01,1800,2000,1900
-Rice,Kolkata,West Bengal,2025-08-01,2200,2500,2350
-Potato,Agra,Uttar Pradesh,2025-08-01,800,1000,900
+Rice,Azadpur,Delhi,2025-08-01,2100,2400,2250
+Potato,Azadpur,Delhi,2025-08-01,750,950,850
+Onion,Azadpur,Delhi,2025-08-01,1100,1300,1200
+Tomato,Azadpur,Delhi,2025-08-01,1400,1700,1550
+Cucumber,Azadpur,Delhi,2025-08-01,650,800,725
+
+Wheat,Ludhiana,Punjab,2025-08-01,1820,2020,1920
+Rice,Ludhiana,Punjab,2025-08-01,2250,2550,2400
+Potato,Ludhiana,Punjab,2025-08-01,800,1000,900
+Onion,Ludhiana,Punjab,2025-08-01,1150,1350,1250
+Tomato,Ludhiana,Punjab,2025-08-01,1450,1750,1600
+Cucumber,Ludhiana,Punjab,2025-08-01,700,850,775
+
+Wheat,Nashik,Maharashtra,2025-08-01,1850,2100,1975
+Rice,Nashik,Maharashtra,2025-08-01,2300,2600,2450
+Potato,Nashik,Maharashtra,2025-08-01,850,1100,975
 Onion,Nashik,Maharashtra,2025-08-01,1200,1500,1350
+Tomato,Nashik,Maharashtra,2025-08-01,1500,1800,1650
+Cucumber,Nashik,Maharashtra,2025-08-01,750,900,825
+
+Wheat,Chennai,Tamil Nadu,2025-08-01,1860,2110,1985
+Rice,Chennai,Tamil Nadu,2025-08-01,2300,2650,2475
+Potato,Chennai,Tamil Nadu,2025-08-01,860,1120,990
+Onion,Chennai,Tamil Nadu,2025-08-01,1220,1520,1370
+Tomato,Chennai,Tamil Nadu,2025-08-01,1520,1820,1670
+Cucumber,Chennai,Tamil Nadu,2025-08-01,760,910,835
+
+Wheat,Bengaluru,Karnataka,2025-08-01,1840,2090,1965
+Rice,Bengaluru,Karnataka,2025-08-01,2300,2630,2460
+Potato,Bengaluru,Karnataka,2025-08-01,840,1090,965
+Onion,Bengaluru,Karnataka,2025-08-01,1180,1470,1325
 Tomato,Bengaluru,Karnataka,2025-08-01,1500,1800,1650
-Cucumber,Hyderabad,Telangana,2025-08-01,700,800,750
-Tomato,Hyderabad,Telangana,2025-08-01,1500,1800,1650
+Cucumber,Bengaluru,Karnataka,2025-08-01,740,890,815
+
+Wheat,Agra,Uttar Pradesh,2025-08-01,1830,2080,1955
+Rice,Agra,Uttar Pradesh,2025-08-01,2290,2610,2450
+Potato,Agra,Uttar Pradesh,2025-08-01,800,1000,900
+Onion,Agra,Uttar Pradesh,2025-08-01,1160,1450,1305
+Tomato,Agra,Uttar Pradesh,2025-08-01,1490,1790,1640
+Cucumber,Agra,Uttar Pradesh,2025-08-01,730,880,805

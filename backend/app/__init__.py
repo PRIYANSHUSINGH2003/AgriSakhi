@@ -1,1 +1,0 @@
-# AgriSakhi FastAPI app package

@@ -1,202 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import QueryForm from './components/QueryForm';
-import ResultCard from './components/ResultCard';
-import History from './components/History';
-import Section from './components/Section';
-import NavLink from './components/NavLink';
-import TestimonialCard from './components/TestimonialCard';
-import StatCard from './components/StatCard';
-import { FaRobot, FaMicrophone, FaLanguage, FaCloudSun, FaSeedling, FaUsers, FaGlobeAsia, FaComments } from 'react-icons/fa';
-import { Toaster } from 'react-hot-toast';
-import axios from 'axios';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {FaSeedling,FaMicrophone,FaPaperPlane,FaImage,FaCircle,FaVolumeUp,FaWifi,FaHistory,FaLeaf,FaCloudSun,FaChartLine,FaShieldAlt,FaLocationArrow,FaBars,FaTimes} from 'react-icons/fa';
+import {ask,diagnose,getInfo,health} from './api';
+import {offlineAnswer} from './offlineAdvisor';
+import {loadHistory,saveHistory} from './storage';
 
-function App() {
-  const [result, setResult] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [crops, setCrops] = useState([]);
-  const [regions, setRegions] = useState([]);
-  const [health, setHealth] = useState('');
+const demoPrompts=['When should I irrigate my wheat?','What should I check before selling rice?','My tomato leaves are yellow — what should I inspect?','Which schemes should I verify for my state?'];
 
-  useEffect(() => {
-    axios.get('http://127.0.0.1:8000/api/info').then(res => {
-      setCrops(['Auto', ...res.data.crops]);
-      setRegions(['Auto', ...res.data.regions]);
-    });
-    axios.get('http://127.0.0.1:8000/api/health').then(res => {
-      setHealth(res.data.status === 'ok' ? '🟢 System Ready' : '🔴 System Issue');
-    }).catch(() => setHealth('🔴 System Issue'));
-  }, []);
-
-  const handleResult = (fullResponse, query) => {
-    setResult(fullResponse);
-    setHistory(prev => [{ query, answer: fullResponse.answer }, ...prev].slice(0, 5));
-  };
-
-  const handleSelectHistory = (item) => {
-    setResult({ answer: item.answer });
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-green-100 via-white to-green-200 flex flex-row">
-      <Toaster position="top-center" toastOptions={{
-        style: { background: '#f0fdf4', color: '#166534', fontWeight: 'bold' },
-        success: { iconTheme: { primary: '#22c55e', secondary: '#f0fdf4' } },
-        error: { iconTheme: { primary: '#dc2626', secondary: '#f0fdf4' } },
-      }} />
-      {/* Sidebar for branding and navigation */}
-      <aside className="hidden md:flex flex-col w-72 min-h-screen justify-between bg-gradient-to-b from-green-500/80 to-green-700/80 text-white py-10 px-7 shadow-2xl border-r-4 border-green-300/30 backdrop-blur-xl relative">
-        {/* Vertical accent bar */}
-        <div className="absolute left-0 top-8 bottom-8 w-1 bg-gradient-to-b from-green-300 via-green-400 to-green-600 rounded-full opacity-80"></div>
-        <div>
-          {/* Logo/Icon */}
-          <div className="flex items-center gap-3 mb-4">
-            <span className="bg-white/20 rounded-full p-2 shadow-lg">
-              <svg className="h-9 w-9 text-green-100" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-            </span>
-            <span className="text-3xl font-extrabold tracking-tight drop-shadow-lg">AgriSakhi</span>
-          </div>
-          <p className="text-base font-medium mb-6 text-green-100/90">AI-powered agriculture advisor</p>
-          <div className="text-green-100 font-semibold mb-4 flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-            {health}
-          </div>
-          <nav className="mt-10">
-            <ul className="space-y-3">
-              <li><NavLink href="#query">Ask a Question</NavLink></li>
-              <li><NavLink href="#history">Recent Questions</NavLink></li>
-              <li><NavLink href="#about">About</NavLink></li>
-            </ul>
-          </nav>
-        </div>
-        <div className="border-t border-green-300/30 mt-10 pt-6 text-green-200 text-xs text-center">
-          &copy; 2025 AgriSakhi Hackathon<br/>Made with <span className="text-green-300">&#10084;</span>
-        </div>
-      </aside>
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col items-center px-2 py-8">
-        {/* Hero Section */}
-        <Section
-          title="AgriSakhi"
-          icon={<FaSeedling className="text-white drop-shadow-lg" />}
-          bg="hero"
-          center
-          className="w-full max-w-5xl mx-auto mb-10 mt-4 text-white"
-        >
-          <p className="text-lg md:text-2xl text-green-50 font-medium mb-2">Empowering Farmers with AI-driven Advice</p>
-          <div className="mt-2 text-green-100 font-semibold">{health}</div>
-        </Section>
-        {/* Feature Highlights */}
-        <Section
-          title="Why AgriSakhi?"
-          icon={<FaRobot className="text-green-600" />}
-          bg="green"
-          center
-          className="w-full max-w-5xl mx-auto mb-10"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mt-4">
-            <div className="flex flex-col items-center p-4 bg-white rounded-xl shadow hover:shadow-lg transition">
-              <FaRobot className="text-3xl text-green-500 mb-2" />
-              <span className="font-bold text-green-700">AI-Powered</span>
-              <span className="text-sm text-gray-600 mt-1 text-center">Get instant, expert advice for your crops and region.</span>
-            </div>
-            <div className="flex flex-col items-center p-4 bg-white rounded-xl shadow hover:shadow-lg transition">
-              <FaMicrophone className="text-3xl text-green-500 mb-2" />
-              <span className="font-bold text-green-700">Voice Input</span>
-              <span className="text-sm text-gray-600 mt-1 text-center">Ask questions by speaking in your language.</span>
-            </div>
-            <div className="flex flex-col items-center p-4 bg-white rounded-xl shadow hover:shadow-lg transition">
-              <FaLanguage className="text-3xl text-green-500 mb-2" />
-              <span className="font-bold text-green-700">Multi-Language</span>
-              <span className="text-sm text-gray-600 mt-1 text-center">Supports multiple Indian languages for accessibility.</span>
-            </div>
-            <div className="flex flex-col items-center p-4 bg-white rounded-xl shadow hover:shadow-lg transition">
-              <FaCloudSun className="text-3xl text-green-500 mb-2" />
-              <span className="font-bold text-green-700">Context Aware</span>
-              <span className="text-sm text-gray-600 mt-1 text-center">Advice adapts to weather, soil, and market data.</span>
-            </div>
-          </div>
-        </Section>
-        <main className="grid grid-cols-1 md:grid-cols-2 gap-10 w-full max-w-5xl">
-          <section id="query" className="col-span-1">
-            <QueryForm onResult={handleResult} crops={crops} regions={regions} />
-          </section>
-          <section className="col-span-1 flex flex-col gap-8 items-center">
-            <div className="w-full max-w-xl">
-              <ResultCard result={result} />
-            </div>
-            <div id="history" className="w-full max-w-md">
-              <History items={history} onSelect={handleSelectHistory} />
-            </div>
-          </section>
-        </main>
-        {/* Impact Stats Section */}
-        <Section
-          title="Our Impact"
-          icon={<FaUsers className="text-green-600" />}
-          bg="white"
-          center
-          className="w-full max-w-5xl mx-auto mt-16 mb-4"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-4">
-            <StatCard
-              value="10,000+"
-              label="Farmers Helped"
-              icon={<FaUsers />}
-            />
-            <StatCard
-              value="12"
-              label="Languages Supported"
-              icon={<FaGlobeAsia />}
-            />
-            <StatCard
-              value="50,000+"
-              label="Advice Given"
-              icon={<FaComments />}
-            />
-          </div>
-        </Section>
-        {/* Testimonials Section */}
-        <Section
-          title="What Our Users Say"
-          icon={<FaSeedling className="text-green-600" />}
-          bg="white"
-          center
-          className="w-full max-w-5xl mx-auto mt-16 mb-4"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-4">
-            <TestimonialCard
-              quote="AgriSakhi helped me choose the right crop for my region and increased my yield!"
-              name="Ravi Kumar"
-              role="Farmer, Punjab"
-              avatar="https://randomuser.me/api/portraits/men/32.jpg"
-            />
-            <TestimonialCard
-              quote="The voice input feature is so easy to use, even for my parents."
-              name="Sunita Devi"
-              role="Farmer, Maharashtra"
-              avatar="https://randomuser.me/api/portraits/women/44.jpg"
-            />
-            <TestimonialCard
-              quote="I love getting instant advice in my own language."
-              name="Amit Singh"
-              role="Farmer, Uttar Pradesh"
-              avatar="https://randomuser.me/api/portraits/men/65.jpg"
-            />
-          </div>
-        </Section>
-        <Section
-          title="About AgriSakhi"
-          icon={<FaSeedling className="text-green-600" />}
-          bg="gray"
-          center
-          className="w-full max-w-5xl mx-auto mt-16 mb-4"
-        >
-          <span className="font-semibold">AgriSakhi</span> is an open innovation project for the Capital One Launchpad Hackathon.<br/>
-          Empowering farmers with AI-driven, accessible advice for a better tomorrow.
-        </Section>
-      </div>
-    </div>
-  );
+function App(){
+  const [info,setInfo]=useState({crops:['wheat','rice','maize','cotton','tomato','potato'],regions:['Punjab','Uttar Pradesh','Maharashtra','Karnataka','Delhi']});
+  const [online,setOnline]=useState(navigator.onLine); const [system,setSystem]=useState('checking');
+  const [query,setQuery]=useState(''); const [context,setContext]=useState({crop:'wheat',region:'Punjab',soil:'loamy',weather:'Auto',growth_stage:'Auto',language:'en-IN'});
+  const [result,setResult]=useState(null); const [history,setHistory]=useState(loadHistory); const [busy,setBusy]=useState(false); const [listening,setListening]=useState(false); const [mobileOpen,setMobileOpen]=useState(false); const [image,setImage]=useState(null); const recognition=useRef(null);
+  useEffect(()=>{getInfo().then(setInfo).catch(()=>{});health().then(()=>setSystem('ready')).catch(()=>setSystem('offline')); const on=()=>setOnline(true),off=()=>setOnline(false); window.addEventListener('online',on);window.addEventListener('offline',off); return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',off)}},[]);
+  useEffect(()=>saveHistory(history),[history]);
+  const langLabel=useMemo(()=>info.languages?.find(x=>x.code===context.language)?.label||context.language,[info.languages,context.language]);
+  const submit=async(e,preset)=>{e?.preventDefault(); const text=(preset??query).trim();if(!text)return; setQuery(text);setBusy(true);let res; try{if(online){res=await ask({...context,query:text,...(context.growth_stage==='Auto'?{growth_stage:null}:{}),...(context.weather==='Auto'?{weather:null}:{})})}else throw new Error('offline')}catch{res=offlineAnswer({query:text,...context});res={...res,answer:res.summary,cards:[{key:res.intent,title:res.title,summary:res.summary,steps:res.steps,confidence:res.confidence}],citations:[],risk_flags:['Offline fallback active. Verify current weather/market/scheme information when connected.'],escalation:'Use a local KVK/agri officer for uncertain or high-stakes decisions.',extracted:context,generated_at:new Date().toISOString()}}setResult(res);setHistory([{query:text,result:res,at:new Date().toISOString()},...history].slice(0,12));setBusy(false)};
+  const voice=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Voice recognition is not supported in this browser.');return} if(!recognition.current)recognition.current=new SR(); recognition.current.lang=context.language;recognition.current.interimResults=false;recognition.current.onresult=e=>{setQuery(e.results[0][0].transcript);setListening(false)};recognition.current.onend=()=>setListening(false); recognition.current.onerror=()=>setListening(false);setListening(true);recognition.current.start()};
+  const speak=()=>{if(!result?.answer||!('speechSynthesis' in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(result.answer);u.lang=context.language;u.rate=.92;speechSynthesis.speak(u)};
+  const analyzeImage=async()=>{if(!image)return;try{setBusy(true);const r=await diagnose(image,context.crop,context.language);setResult({...r,answer:r.visual_findings.join(' '),cards:[{key:'disease',title:'Plant-health triage',summary:r.visual_findings.join(' '),steps:r.next_steps,confidence:r.confidence,severity:'warning'}],citations:r.citations});setBusy(false)}catch{setBusy(false)}};
+  return <div className="appShell">
+    <aside className={`sidebar ${mobileOpen?'open':''}`}><div><div className="brand"><div className="brandMark"><FaSeedling/></div><div><div className="brandName">AgriSakhi</div><div className="brandSub">Farm decision companion</div></div></div><div className={`statusPill ${online?'online':''}`}><FaCircle/> {online?'Connected':'Offline mode'}</div><nav><a href="#ask" onClick={()=>setMobileOpen(false)}><FaPaperPlane/> Ask</a><a href="#result" onClick={()=>setMobileOpen(false)}><FaChartLine/> Advice</a><a href="#history" onClick={()=>setMobileOpen(false)}><FaHistory/> History</a><a href="#safety" onClick={()=>setMobileOpen(false)}><FaShieldAlt/> Safety</a></nav></div><div className="sidebarFoot"><strong>Evidence first.</strong><span>Every answer carries confidence and freshness context.</span></div></aside>
+    {mobileOpen&&<div className="scrim" onClick={()=>setMobileOpen(false)}/>} 
+    <main className="main">
+      <header className="topbar"><button className="iconBtn mobileOnly" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Menu">{mobileOpen?<FaTimes/>:<FaBars/>}</button><div><div className="eyebrow">SMALLHOLDER FARMING • DECISION SUPPORT</div><h1>Turn farm uncertainty into the next best action.</h1></div><div className="headerMeta"><span><FaWifi/> {online?'Online':'Offline'}</span><span><FaShieldAlt/> {system==='ready'?'API ready':'Local fallback ready'}</span></div></header>
+      <section className="heroGrid" id="ask"><div className="heroCopy"><div className="chip"><FaLeaf/> Voice • text • photo • multilingual</div><h2>Ask naturally. Get a plan you can actually use in the field.</h2><p>AgriSakhi combines local context, conservative farm rules and verified-source pointers. It never pretends stale data is live.</p><div className="quickGrid">{demoPrompts.map(p=><button key={p} className="quick" onClick={()=>submit(null,p)}>{p}</button>)}</div></div><div className="composerCard"><div className="composerHead"><div><span className="sectionTag">01 • ASK</span><h3>Your farm question</h3></div><span className="langBadge">{langLabel}</span></div><form onSubmit={submit}><textarea value={query} onChange={e=>setQuery(e.target.value)} placeholder="Example: My wheat is flowering and the soil is dry. When should I irrigate?" aria-label="Farm question"/><div className="contextGrid"><Select label="Crop" value={context.crop} values={info.crops||[]} onChange={v=>setContext({...context,crop:v})}/><Select label="Region" value={context.region} values={info.regions||[]} onChange={v=>setContext({...context,region:v})}/><Select label="Soil" value={context.soil} values={info.soils||['loamy','clay','sandy','black','red']} onChange={v=>setContext({...context,soil:v})}/><Select label="Weather" value={context.weather} values={info.weathers||['summer','monsoon','winter','rainy','dry']} onChange={v=>setContext({...context,weather:v})}/><Select label="Language" value={context.language} values={(info.languages||[]).map(x=>x.code)} render={v=>info.languages?.find(x=>x.code===v)?.label||v} onChange={v=>setContext({...context,language:v})}/></div><div className="composerActions"><button type="button" className={`softBtn ${listening?'active':''}`} onClick={voice}><FaMicrophone/> {listening?'Listening…':'Speak'}</button><label className="softBtn"><FaImage/> Photo<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setImage(e.target.files?.[0]||null)}/></label>{image&&<button type="button" className="filePill" onClick={analyzeImage}>{image.name.slice(0,24)} • Analyze</button>}<button className="sendBtn" disabled={busy}>{busy?'Working…':'Ask AgriSakhi'} <FaPaperPlane/></button></div></form></div></section>
+      <section className="trustStrip"><Trust icon={<FaCloudSun/>} title="Weather-aware" text="Actions change with rain/heat context."/><Trust icon={<FaChartLine/>} title="Market-aware" text="Price snapshots are clearly dated."/><Trust icon={<FaShieldAlt/>} title="Conservative" text="Uncertain disease cases escalate."/></section>
+      <section id="result" className="resultsSection"><div className="sectionHeading"><div><span className="sectionTag">02 • ADVICE</span><h3>Field-ready guidance</h3></div>{result&&<button className="speakBtn" onClick={speak}><FaVolumeUp/> Listen</button>}</div>{!result?<EmptyResult/>:<Result result={result}/>}</section>
+      <section id="history" className="historySection"><div className="sectionHeading"><div><span className="sectionTag">03 • MEMORY</span><h3>Recent questions</h3></div></div><div className="historyList">{history.length===0?<div className="emptySmall">Your recent questions will appear here on this device.</div>:history.map((h,i)=><button className="historyItem" key={h.at+i} onClick={()=>setResult(h.result)}><span>{h.query}</span><small>{new Date(h.at).toLocaleString()}</small></button>)}</div></section>
+      <section id="safety" className="safetySection"><div><span className="sectionTag">04 • SAFETY</span><h3>Use the app as a second set of eyes, not the final authority.</h3><p>For severe crop loss, pesticide selection, uncertain disease identification or high-value financial decisions, verify with a local KVK/agri officer. Current weather and mandi prices must be checked against live official sources.</p></div><div className="safetyBadge"><FaShieldAlt/><span>Decision support<br/><strong>Not a substitute for local extension</strong></span></div></section>
+      <footer>AgriSakhi • redesigned for offline-first, evidence-aware farm support</footer>
+    </main>
+  </div>
 }
 
+function Select({label,value,values,onChange,render=x=>x}){return <label className="field"><span>{label}</span><select value={value||''} onChange={e=>onChange(e.target.value)}>{!values.includes('Auto')&&label!=='Language'?<option value="Auto">Auto</option>:null}{values.map(v=><option key={v} value={v}>{render(v)}</option>)}</select></label>}
+function Trust({icon,title,text}){return <div className="trust"><div className="trustIcon">{icon}</div><div><strong>{title}</strong><span>{text}</span></div></div>}
+function EmptyResult(){return <div className="emptyResult"><div className="emptyIcon"><FaSeedling/></div><h4>No recommendation yet</h4><p>Ask a question above. The first response will show the decision, supporting steps, confidence and source context in one place.</p></div>}
+function Result({result}){return <div className="resultShell"><div className="resultHero"><div><div className="resultKicker">{result.mode||'offline'} • {result.intent||'advice'}</div><h4>{result.answer}</h4></div><div className="confidence"><span>Confidence</span><strong>{Math.round((result.confidence||0)*100)}%</strong></div></div><div className="cardGrid">{(result.cards||[]).map(card=><div className={`adviceCard ${card.severity==='warning'?'warning':''}`} key={card.key}><div className="adviceCardHead"><div className="adviceTitle"><FaLeaf/><span>{card.title}</span></div><span>{Math.round((card.confidence||0)*100)}%</span></div><p>{card.summary}</p><ol>{(card.steps||[]).map(s=><li key={s}>{s}</li>)}</ol>{card.citation&&<div className="citation"><span>{card.citation.label}</span><small>{card.citation.source} • {card.citation.freshness}</small></div>}</div>)}</div><div className="resultMeta"><div><strong>Risk flags</strong>{(result.risk_flags||[]).map(x=><span key={x}>{x}</span>)}</div><div><strong>Escalation</strong><span>{result.escalation||'Verify with a local expert when uncertain.'}</span></div></div></div>}
 export default App;

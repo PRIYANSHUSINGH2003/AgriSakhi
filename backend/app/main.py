@@ -1,137 +1,53 @@
-from fastapi import FastAPI, Request
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from tools.irrigation import calculate_irrigation_schedule
-from tools.market import get_market_price
-from tools.finance import get_finance_options
-from tools.disease import diagnose_disease
-from models.llm import answer_query
-from models.asr import transcribe_audio
-from models.tts import synthesize_speech
-import base64
+from fastapi.responses import JSONResponse
+from backend.app.config import get_settings
+from backend.app.schemas import QueryRequest, QueryResponse, DiagnosisResponse, HealthResponse
+from backend.services.agent import run_agent
+from backend.services.storage import Storage
+from backend.tools.context import CROPS, REGIONS, SOILS, WEATHER, STAGES
+from backend.tools.disease import analyze_image
 
-app = FastAPI(title="AgriSakhi Backend")
+settings=get_settings()
+storage=Storage(settings.database_path)
+app=FastAPI(title="AgriSakhi API", version="2.0.0", description="Offline-first farm decision-support API")
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors, allow_credentials=False, allow_methods=["GET","POST","OPTIONS"], allow_headers=["*"])
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-@app.post("/api/query")
-async def query(request: Request):
-    data = await request.json()
-    user_query = data.get("query", "")
-    crop = data.get("crop")
-    region = data.get("region")
-    soil = data.get("soil")
-    weather = data.get("weather")
-    language = data.get("language", "en-IN")
-
-    # Fallback extraction if not provided
-    crops = ["wheat", "rice", "maize", "cotton", "sugarcane", "soybean"]
-    regions = ["Delhi", "Punjab", "Maharashtra", "UP", "Karnataka", "Tamil Nadu"]
-    soils = ["loamy", "clay", "sandy", "black", "red"]
-    weathers = ["monsoon", "summer", "winter", "rainy", "dry"]
-    if not crop or crop == "Auto":
-        crop = next((c for c in crops if c in user_query.lower()), "wheat")
-    if not region or region == "Auto":
-        region = next((r for r in regions if r.lower() in user_query.lower()), "Delhi")
-    if not soil or soil == "Auto":
-        soil = next((s for s in soils if s in user_query.lower()), None)
-    if not weather or weather == "Auto":
-        weather = next((w for w in weathers if w in user_query.lower()), None)
-
-    # Use improved irrigation logic (region-aware)
-    try:
-        irrigation = calculate_irrigation_schedule(crop, soil, weather, region=region)
-    except Exception as e:
-        irrigation = f"Error: {str(e)}"
-    try:
-        market = get_market_price(crop, region)
-    except Exception as e:
-        market = f"Error: {str(e)}"
-    try:
-        finance_options = get_finance_options(crop, region)
-        finance = "\n".join([
-            f"- {opt['scheme']}: {opt['amount']} (Eligibility: {opt['eligibility']})"
-            for opt in finance_options
-        ])
-    except Exception as e:
-        finance = f"Error: {str(e)}"
-    try:
-        disease = diagnose_disease(user_query)
-    except Exception as e:
-        disease = f"Error: {str(e)}"
-    try:
-        llm_response = answer_query(user_query)
-    except Exception as e:
-        llm_response = f"Error: {str(e)}"
-
-    # Citations and risk flags
-    citations = {
-        "irrigation": "ICAR Water Management Advisory",
-        "market": "Agmarknet Portal",
-        "finance": "PM-KISAN, State Agri Portal",
-        "disease": "ICAR Plant Health Advisory",
-        "llm": "LLM (stub, not grounded)"
-    }
-    risk_flag = "Note: This is a demo. Data may be incomplete or generic. For critical decisions, consult your local KVK or agri officer."
-
-    # Ensure extracted context fields are always strings
-    def safe_field(val):
-        return val if val else "Not specified"
-
-    response = (
-        f"LLM Advice: {llm_response} [Source: {citations['llm']}]\n\n"
-        f"Irrigation Advice: {irrigation} [Source: {citations['irrigation']}]\n\n"
-        f"Market Price: {market} [Source: {citations['market']}]\n\n"
-        f"Finance Options:\n{finance}\n[Source: {citations['finance']}]\n\n"
-        f"Disease Diagnosis: {disease} [Source: {citations['disease']}]\n\n"
-        f"{risk_flag}"
-    )
-    return {
-        "answer": f"AgriSakhi's advice for '{user_query}':\n\n{response}",
-        "extracted": {
-            "crop": safe_field(crop),
-            "region": safe_field(region),
-            "soil": safe_field(soil),
-            "weather": safe_field(weather)
-        },
-        "language": language,
-        "citations": citations,
-        "risk_flag": risk_flag
-    }
-
-# Health check endpoint
-@app.get("/api/health")
+@app.get("/api/health", response_model=HealthResponse)
 async def health():
-    return {"status": "ok"}
+    return HealthResponse(status="ok", mode="hybrid-ready" if settings.llm_enabled else "offline-rules", version="2.0.0", time=datetime.now(timezone.utc))
 
-# Info endpoint for available crops, regions, soils, weathers
 @app.get("/api/info")
 async def info():
-    return {
-        "crops": ["wheat", "rice", "maize", "cotton", "sugarcane", "soybean"],
-        "regions": ["Delhi", "Punjab", "Maharashtra", "UP", "Karnataka", "Tamil Nadu"],
-        "soils": ["loamy", "clay", "sandy", "black", "red"],
-        "weathers": ["monsoon", "summer", "winter", "rainy", "dry"]
-    }
+    return {"crops": CROPS, "regions": REGIONS, "soils": SOILS, "weathers": WEATHER, "growth_stages": STAGES,
+            "languages": [{"code":"en-IN","label":"English"},{"code":"hi-IN","label":"हिन्दी"},{"code":"pa-IN","label":"ਪੰਜਾਬੀ"},{"code":"mr-IN","label":"मराठी"},{"code":"bn-IN","label":"বাংলা"},{"code":"ta-IN","label":"தமிழ்"},{"code":"te-IN","label":"తెలుగు"},{"code":"kn-IN","label":"ಕನ್ನಡ"}],
+            "features": {"offline_fallback": True, "image_triage": True, "llm": settings.llm_enabled}}
 
-# ASR endpoint: transcribe audio
-@app.post("/api/asr")
-async def asr(request: Request):
-    data = await request.body()
-    transcript = transcribe_audio(data)
-    return {"transcript": transcript}
+@app.post("/api/query", response_model=QueryResponse)
+async def query(payload: QueryRequest):
+    response=await run_agent(settings, payload)
+    storage.save_conversation(response.request_id, payload.query, response.model_dump(mode="json"))
+    return response
 
-# TTS endpoint: synthesize speech
-@app.post("/api/tts")
-async def tts(request: Request):
-    data = await request.json()
-    text = data.get("text", "")
-    audio_bytes = synthesize_speech(text)
-    audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
-    return {"audio": audio_b64}
+@app.get("/api/history")
+async def history(limit: int=12):
+    return {"items": storage.recent(max(1,min(limit,50)))}
+
+@app.post("/api/diagnose", response_model=DiagnosisResponse)
+async def diagnose(file: UploadFile=File(...), crop: str|None=None, language: str="en-IN"):
+    if file.content_type not in {"image/jpeg","image/png","image/webp"}:
+        raise HTTPException(status_code=415, detail="Upload a JPG, PNG or WebP image")
+    data=await file.read()
+    if len(data) > 7*1024*1024:
+        raise HTTPException(status_code=413, detail="Image must be smaller than 7 MB")
+    result=analyze_image(data)
+    from backend.app.schemas import Citation
+    cite=Citation(label="ICAR plant-health reference", source="ICAR", url="https://icar.gov.in/", freshness="reference", note="Offline visual triage")
+    return DiagnosisResponse(request_id=uuid4().hex[:12], mode="offline-visual-triage", confidence=result["confidence"], visual_findings=result["visual_findings"], possible_categories=result["possible_categories"], next_steps=result["next_steps"], risk_flags=result["risk_flags"], citations=[cite], generated_at=datetime.now(timezone.utc))
+
+@app.exception_handler(Exception)
+async def unhandled(_, exc):
+    return JSONResponse(status_code=500, content={"detail":"AgriSakhi could not complete the request safely.", "error_type": exc.__class__.__name__})

@@ -1,7 +1,9 @@
-flask
-transformers
-torch
-pandas
-fastapi
-uvicorn
-python-multipart
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+pydantic==2.11.7
+pydantic-settings==2.10.1
+python-multipart==0.0.20
+httpx==0.28.1
+Pillow==11.3.0
+numpy==2.3.2
+pytest==8.4.1

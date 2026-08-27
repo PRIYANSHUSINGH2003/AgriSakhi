@@ -1,56 +1,39 @@
-import csv
-import os
-from datetime import datetime
+from math import exp
 
-def lookup_soil_type(region):
-    csv_path = os.path.join(os.path.dirname(__file__), '../data/soil_types_sample.csv')
-    if os.path.exists(csv_path):
-        try:
-            with open(csv_path, newline='', encoding='utf-8') as csvfile:
-                reader = csv.DictReader(csvfile)
-                for row in reader:
-                    if row['region'].lower() == region.lower():
-                        return row['soil_type']
-        except Exception:
-            pass
-    return 'loamy'  # default
+CROP_KC = {
+    "wheat": 1.05, "rice": 1.10, "maize": 1.15, "cotton": 1.10,
+    "sugarcane": 1.20, "soybean": 1.05, "tomato": 1.10, "potato": 1.05,
+    "mustard": 1.00, "chickpea": 0.95,
+}
+SOIL_FACTOR = {"sandy": 0.78, "loamy": 1.0, "clay": 1.15, "black": 1.08, "red": 0.92}
 
-def lookup_weather(region, date=None):
-    csv_path = os.path.join(os.path.dirname(__file__), '../data/weather_sample.csv')
-    if os.path.exists(csv_path):
-        try:
-            with open(csv_path, newline='', encoding='utf-8') as csvfile:
-                reader = csv.DictReader(csvfile)
-                for row in reader:
-                    if row['region'].lower() == region.lower():
-                        if not date or row['date'] == date:
-                            return row['weather']
-        except Exception:
-            pass
-    return 'monsoon'  # default
+def et0_hargreaves(tmin: float, tmax: float, tmean: float, ra: float = 15.0) -> float:
+    """Hargreaves ET0 estimate in mm/day; used when full FAO-56 weather variables are absent."""
+    delta = max(tmax - tmin, 0.0)
+    return max(0.0, 0.0023 * (tmean + 17.8) * (delta ** 0.5) * ra)
 
-def calculate_irrigation_schedule(crop_type, soil_type, weather, region=None, date=None):
-    """
-    Returns irrigation advice for a crop, soil, and weather using real CSV data if available.
-    If soil_type or weather is None, looks up from soil_types_sample.csv and weather_sample.csv.
-    """
-    # Lookup soil and weather if not provided
-    if (not soil_type or soil_type == 'Auto') and region:
-        soil_type = lookup_soil_type(region)
-    if (not weather or weather == 'Auto') and region:
-        weather = lookup_weather(region, date)
-
-    csv_path = os.path.join(os.path.dirname(__file__), '../data/irrigation_sample.csv')
-    if os.path.exists(csv_path):
-        try:
-            with open(csv_path, newline='', encoding='utf-8') as csvfile:
-                reader = csv.DictReader(csvfile)
-                for row in reader:
-                    if (row['crop'].lower() == crop_type.lower() and
-                        row['soil'].lower() == soil_type.lower() and
-                        row['weather'].lower() == weather.lower()):
-                        return row['advice']
-        except Exception as e:
-            return f"Error reading irrigation data: {e}"
-    # Fallback demo logic
-    return f"Irrigation schedule for {crop_type} on {soil_type} soil during {weather} season. (demo only)"
+def build_advice(crop: str | None, soil: str | None, weather: str | None, stage: str | None) -> dict:
+    crop_key = (crop or "wheat").lower()
+    soil_key = (soil or "loamy").lower()
+    weather_key = (weather or "normal").lower()
+    kc = CROP_KC.get(crop_key, 1.0)
+    soil_factor = SOIL_FACTOR.get(soil_key, 1.0)
+    # Demo climatology only; deliberately not described as a live forecast.
+    base_et0 = {"summer": 5.5, "hot": 6.0, "monsoon": 3.5, "rainy": 2.8, "humid": 3.0, "winter": 2.5, "dry": 5.0}.get(weather_key, 3.8)
+    net = max(0.0, base_et0 * kc * soil_factor)
+    if weather_key in {"rainy", "monsoon"}:
+        net *= 0.65
+    interval = 2 if soil_key == "sandy" else 4 if soil_key == "loamy" else 5
+    if stage in {"flowering", "fruiting", "grain filling"}:
+        interval = max(2, interval - 1)
+    return {
+        "title": "Irrigation decision",
+        "summary": f"Estimated crop water use is about {net:.1f} mm/day under the selected conditions; use soil moisture and recent rain to decide the actual irrigation event.",
+        "steps": [
+            f"Check soil moisture at root-zone depth before irrigating; do not irrigate by calendar alone.",
+            f"Recheck roughly every {interval} days, sooner during heat or at sensitive growth stages.",
+            "Pause or reduce irrigation after meaningful rainfall and watch for waterlogging in heavy soil.",
+        ],
+        "confidence": 0.68 if weather else 0.55,
+        "note": "Rule-based estimate, not a live weather forecast. Replace with field weather/soil sensor data for farm-specific scheduling.",
+    }
