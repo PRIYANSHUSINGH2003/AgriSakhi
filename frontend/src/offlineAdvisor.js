@@ -1,13 +1,19 @@
-const cropLabels={wheat:'wheat',rice:'rice',maize:'maize',cotton:'cotton',tomato:'tomato',potato:'potato'};
-export function offlineAnswer({query,crop='wheat',soil='loamy',weather='normal'}){
-  const q=query.toLowerCase();
-  const name=cropLabels[crop]||crop;
-  if(q.includes('price')||q.includes('mandi')||q.includes('market')||q.includes('भाव')||q.includes('मंडी'))
-    return {intent:'market', title:'Market awareness', summary:`Offline mode cannot verify today's mandi price for ${name}.`, steps:['Check the official AGMARKNET/OGD feed when connectivity returns.','Compare at least two nearby markets and deduct transport/commission costs.','Treat any saved price as a historical reference, never as a guaranteed live price.'], confidence:.4, mode:'offline-client'};
-  if(q.includes('scheme')||q.includes('subsidy')||q.includes('loan')||q.includes('insurance')||q.includes('योजना'))
-    return {intent:'scheme', title:'Scheme navigator', summary:'Offline mode can guide you to verify schemes, but eligibility changes by season/state.', steps:['Select your state before applying.','Keep land/ID/bank documents ready when the official portal asks for them.','Verify the current notification before submitting an application.'], confidence:.5, mode:'offline-client'};
-  if(q.includes('disease')||q.includes('leaf')||q.includes('yellow')||q.includes('spot')||q.includes('pest')||q.includes('कीट')||q.includes('रोग'))
-    return {intent:'disease', title:'Plant-health triage', summary:'A symptom alone is not enough to safely name a disease.', steps:['Take a close, well-lit photo of both leaf sides.','Note crop age, recent rain/irrigation and visible insects.','Confirm uncertain cases with a local KVK/agri officer before spraying.'], confidence:.45, mode:'offline-client'};
-  const hot=weather==='summer'||weather==='hot';
-  return {intent:'irrigation', title:'Irrigation decision', summary:`For ${name} on ${soil} soil, offline mode recommends checking root-zone moisture before watering${hot?' and checking more frequently during heat':''}.`, steps:['Do not irrigate by calendar alone.', 'Reduce irrigation after meaningful rainfall and avoid prolonged waterlogging.', 'Use local weather/soil observations to refine timing.'], confidence:.58, mode:'offline-client'};
+const cropLabels = { wheat:'wheat', rice:'rice', maize:'maize', cotton:'cotton', tomato:'tomato', potato:'potato', sugarcane:'sugarcane', soybean:'soybean', mustard:'mustard', chickpea:'chickpea' };
+
+const packs = {
+  'en-IN': { market:'Offline mode cannot verify today’s mandi price for {crop}.', scheme:'Offline mode can guide you to verify schemes, but eligibility changes by season/state.', disease:'A symptom alone is not enough to safely name a disease.', irrigation:'For {crop} on {soil} soil, check root-zone moisture before watering{hot}.', steps:{market:['Check the official AGMARKNET/OGD feed when connectivity returns.','Compare at least two nearby markets and deduct transport/commission costs.','Treat any saved price as historical, not guaranteed live price.'],scheme:['Select your state before applying.','Keep land/ID/bank documents ready when the official portal asks for them.','Verify the current notification before submitting.'],disease:['Take a close, well-lit photo of both leaf sides.','Note crop age, recent rain/irrigation and visible insects.','Confirm uncertain cases with a local KVK/agri officer before spraying.'],irrigation:['Do not irrigate by calendar alone.','Reduce irrigation after meaningful rainfall and avoid prolonged waterlogging.','Use local weather/soil observations to refine timing.']}},
+  'hi-IN': { market:'ऑफलाइन मोड आज का मंडी भाव सत्यापित नहीं कर सकता: {crop}.', scheme:'ऑफलाइन मोड योजना सत्यापन में मार्गदर्शन दे सकता है, लेकिन पात्रता राज्य और मौसम के अनुसार बदल सकती है।', disease:'केवल लक्षण देखकर सुरक्षित रूप से किसी रोग का नाम तय नहीं किया जा सकता।', irrigation:'{crop} की {soil} मिट्टी में पानी देने से पहले जड़ क्षेत्र की नमी जांचें{hot}।', steps:{market:['कनेक्शन मिलने पर आधिकारिक AGMARKNET/OGD भाव जांचें।','कम से कम दो पास की मंडियों की तुलना करें और परिवहन/कमीशन घटाएं।','पुराने सहेजे भाव को लाइव भाव न मानें।'],scheme:['आवेदन से पहले राज्य चुनें।','जरूरी भूमि/पहचान/बैंक दस्तावेज तैयार रखें।','वर्तमान सरकारी अधिसूचना सत्यापित करें।'],disease:['दोनों तरफ की पत्ती की साफ और रोशनी वाली फोटो लें।','फसल की उम्र, हाल की बारिश/सिंचाई और कीट की जानकारी लिखें।','छिड़काव से पहले अनिश्चित मामले KVK/कृषि अधिकारी से जांचें।'],irrigation:['केवल कैलेंडर के आधार पर सिंचाई न करें।','अच्छी बारिश के बाद सिंचाई घटाएं और जलभराव से बचें।','स्थानीय मौसम और मिट्टी की स्थिति से समय तय करें।']}},
+};
+
+function pack(language) { return packs[language] || packs['en-IN']; }
+
+export function offlineAnswer({ query, crop='wheat', soil='loamy', weather='normal', language='en-IN' }) {
+  const q = query.toLowerCase();
+  const p = pack(language);
+  const name = cropLabels[crop] || crop;
+  if (q.includes('price')||q.includes('mandi')||q.includes('market')||q.includes('भाव')||q.includes('मंडी')) return {intent:'market',title:language==='hi-IN'?'मंडी भाव':'Market awareness',summary:p.market.replace('{crop}',name),steps:p.steps.market,confidence:.40,mode:'offline-client'};
+  if (q.includes('scheme')||q.includes('subsidy')||q.includes('loan')||q.includes('insurance')||q.includes('योजना')) return {intent:'scheme',title:language==='hi-IN'?'योजना खोजक':'Scheme navigator',summary:p.scheme,steps:p.steps.scheme,confidence:.50,mode:'offline-client'};
+  if (q.includes('disease')||q.includes('leaf')||q.includes('yellow')||q.includes('spot')||q.includes('pest')||q.includes('कीट')||q.includes('रोग')) return {intent:'disease',title:language==='hi-IN'?'पौधा-स्वास्थ्य जांच':'Plant-health triage',summary:p.disease,steps:p.steps.disease,confidence:.45,mode:'offline-client'};
+  const hot=(weather==='summer'||weather==='hot') ? (language==='hi-IN'?' और गर्मी में अधिक बार':' and checking more frequently during heat') : '';
+  return {intent:'irrigation',title:language==='hi-IN'?'सिंचाई का निर्णय':'Irrigation decision',summary:p.irrigation.replace('{crop}',name).replace('{soil}',soil).replace('{hot}',hot),steps:p.steps.irrigation,confidence:.58,mode:'offline-client'};
 }

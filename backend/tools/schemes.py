@@ -1,10 +1,12 @@
 import csv
 from pathlib import Path
+from ..services.localization import pack
 DATA = Path(__file__).resolve().parents[1] / "data" / "schemes.csv"
 ALIASES = {"up": "uttar pradesh", "mp": "madhya pradesh", "tamil nadu": "tamil nadu"}
 
-def lookup(region: str | None) -> dict:
+def lookup(region: str | None, language: str = "en-IN") -> dict:
     target = (region or "").strip().lower()
+    p = pack(language)
     target = ALIASES.get(target, target)
     rows=[]
     with DATA.open(encoding="utf-8") as f:
@@ -14,9 +16,9 @@ def lookup(region: str | None) -> dict:
     rows = rows[:4]
     steps = [f"{r['scheme']}: {r['benefit']} — verify current eligibility on the official portal." for r in rows]
     return {
-        "title": "Scheme navigator",
-        "summary": f"Found {len(rows)} relevant national/state scheme records for {region or 'your region'}.",
-        "steps": steps or ["Select your state to narrow scheme results."],
+        "title": p["scheme_title"],
+        "summary": p["scheme_summary"],
+        "steps": (p["scheme_steps"] + steps)[:5] if rows else p["scheme_steps"][:2],
         "confidence": 0.50 if rows else 0.25,
         "rows": rows,
     }

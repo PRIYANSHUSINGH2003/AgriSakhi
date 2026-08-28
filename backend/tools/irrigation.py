@@ -29,6 +29,8 @@ def build_advice(crop: str | None, soil: str | None, weather: str | None, stage:
     return {
         "title": "Irrigation decision",
         "summary": f"Estimated crop water use is about {net:.1f} mm/day under the selected conditions; use soil moisture and recent rain to decide the actual irrigation event.",
+        "net": net,
+        "interval": interval,
         "steps": [
             f"Check soil moisture at root-zone depth before irrigating; do not irrigate by calendar alone.",
             f"Recheck roughly every {interval} days, sooner during heat or at sensitive growth stages.",

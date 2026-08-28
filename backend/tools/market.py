@@ -1,12 +1,14 @@
 import csv
 from pathlib import Path
 from datetime import datetime
+from ..services.localization import pack
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "market_prices.csv"
 
-def lookup(crop: str | None, region: str | None) -> dict:
+def lookup(crop: str | None, region: str | None, language: str = "en-IN") -> dict:
     crop = (crop or "wheat").lower()
     region = (region or "Uttar Pradesh").lower()
+    p = pack(language)
     matches = []
     if DATA.exists():
         with DATA.open(encoding="utf-8") as f:
@@ -16,7 +18,7 @@ def lookup(crop: str | None, region: str | None) -> dict:
     if not matches:
         return {
             "title": "Market awareness",
-            "summary": "No local live mandi record is configured for this crop/region. Check the official mandi feed before making a selling decision.",
+            "summary": p["market_summary"],
             "steps": ["Compare at least two nearby mandis.", "Check modal price plus transport/commission before selling.", "Do not treat a cached/demo value as today’s price."],
             "confidence": 0.35, "freshness": "unavailable"
         }
@@ -24,7 +26,7 @@ def lookup(crop: str | None, region: str | None) -> dict:
     latest = matches[0]
     return {
         "title": "Mandi price snapshot",
-        "summary": f"{latest['commodity'].title()} in {latest['market']} shows a modal price of ₹{latest['modal_price']}/quintal dated {latest['date']}.",
+        "summary": p["market_price"].format(commodity=latest["commodity"].title(), market=latest["market"], price=latest["modal_price"], date=latest["date"]),
         "steps": ["Use the modal price as a reference, not a guaranteed farm-gate price.", "Factor in quality, distance, handling and commission.", "Refresh the official source before a same-day sale decision."],
         "confidence": 0.62, "freshness": latest["date"]
     }

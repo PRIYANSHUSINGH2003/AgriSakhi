@@ -1,5 +1,5 @@
 import re
-from backend.app.schemas import FarmContext
+from ..app.schemas import FarmContext
 
 CROPS = ["wheat", "rice", "maize", "cotton", "sugarcane", "soybean", "tomato", "potato", "mustard", "chickpea"]
 REGIONS = ["Delhi", "Punjab", "Haryana", "Uttar Pradesh", "Maharashtra", "Karnataka", "Tamil Nadu", "Madhya Pradesh", "Rajasthan", "Bihar", "West Bengal"]

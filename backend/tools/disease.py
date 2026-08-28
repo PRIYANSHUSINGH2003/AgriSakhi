@@ -1,5 +1,6 @@
 from io import BytesIO
 from PIL import Image, ImageStat
+from ..services.localization import pack
 
 CITATION_NOTE = "Visual triage is intentionally conservative; confirm uncertain cases with a local KVK/agriculture officer."
 
@@ -39,8 +40,9 @@ def analyze_image(image_bytes: bytes) -> dict:
             "risk_flags": [f"Image processing error: {exc}", CITATION_NOTE],
         }
 
-def symptom_triage(text: str) -> dict:
+def symptom_triage(text: str, language: str = "en-IN") -> dict:
     q = text.lower()
+    p = pack(language)
     findings=[]
     cats=[]
     if any(k in q for k in ["yellow", "chlorotic", "pale"]):
@@ -59,6 +61,6 @@ def symptom_triage(text: str) -> dict:
         "visual_findings": findings,
         "possible_categories": list(dict.fromkeys(cats)),
         "confidence": 0.48 if len(cats) > 1 else 0.30,
-        "next_steps": ["Upload a clear photo and mention crop, growth stage and location.", "Check both sides of leaves and inspect for insects/webbing; confirm the cause before treatment.", "Use a verified local advisory before any pesticide application."],
+        "next_steps": p["disease_steps"],
         "risk_flags": [CITATION_NOTE],
     }

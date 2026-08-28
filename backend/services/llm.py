@@ -1,5 +1,5 @@
 import httpx
-from backend.app.config import Settings
+from ..app.config import Settings
 
 async def generate_grounded_answer(settings: Settings, query: str, context_text: str, language: str) -> str | None:
     if not settings.llm_enabled:

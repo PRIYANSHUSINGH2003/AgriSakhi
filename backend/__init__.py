@@ -1,0 +1,1 @@
+"""AgriSakhi backend package."""
